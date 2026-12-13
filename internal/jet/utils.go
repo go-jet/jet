@@ -184,20 +184,30 @@ func UnwindRowFromModel(columns []Column, data interface{}) []Serializer {
 	must.ValueBeOfTypeKind(structValue, reflect.Struct, "jet: data has to be a struct")
 
 	for i, column := range columns {
-		structField := dbidentifier.GetStructFieldForColumn(structValue, column.Name())
-
-		var field interface{}
-
-		if structField.Kind() == reflect.Ptr && structField.IsNil() {
-			field = nil
-		} else {
-			field = reflect.Indirect(structField).Interface()
-		}
-
-		row[i] = Literal(field)
+		row[i] = Literal(modelColumnValue(structValue, column))
 	}
 
 	return row
+}
+
+// ModelProjections builds one parameterized projection per column from a model.
+func ModelProjections(columns []Column, data interface{}) []Projection {
+	structValue := reflect.Indirect(reflect.ValueOf(data))
+	must.ValueBeOfTypeKind(structValue, reflect.Struct, "jet: data has to be a struct")
+
+	projections := make([]Projection, len(columns))
+	for i, column := range columns {
+		projections[i] = Literal(modelColumnValue(structValue, column))
+	}
+	return projections
+}
+
+func modelColumnValue(structValue reflect.Value, column Column) interface{} {
+	field := dbidentifier.GetStructFieldForColumn(structValue, column.Name())
+	if field.Kind() == reflect.Ptr && field.IsNil() {
+		return nil
+	}
+	return reflect.Indirect(field).Interface()
 }
 
 // UnwindRowsFromModels func
