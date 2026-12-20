@@ -73,6 +73,22 @@ func SELECT(projection Projection, projections ...Projection) SelectStatement {
 	return newSelectStatement(jet.SelectStatementType, nil, append([]Projection{projection}, projections...))
 }
 
+// SELECT_MODEL projects a model's fields as SQL parameters in the given column
+// order. It uses the same column-to-field mapping as INSERT.MODEL and does
+// not add a FROM clause. Use it with INSERT.QUERY for conditional inserts.
+//
+//	SELECT_MODEL(user, Users.Name, Users.Email).WHERE(NOT(EXISTS(existingUser)))
+//
+// At least one column is required. The model must be a struct or a pointer
+// to a struct and have a field for each selected column.
+func SELECT_MODEL(model interface{}, columns ...jet.Column) SelectStatement {
+	columns = jet.UnwidColumnList(columns)
+	if len(columns) == 0 {
+		panic("jet: SELECT_MODEL requires at least one column")
+	}
+	return newSelectStatement(jet.SelectStatementType, nil, jet.ModelProjections(columns, model))
+}
+
 func newSelectStatement(stmtType jet.StatementType, table ReadableTable, projections []Projection) *selectStatementImpl {
 	newSelect := &selectStatementImpl{}
 	newSelect.ExpressionStatement = jet.NewExpressionStatementImpl(Dialect, stmtType, newSelect,
