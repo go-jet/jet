@@ -305,6 +305,72 @@ func TestUUIDComplex(t *testing.T) {
 	})
 
 }
+
+// https://github.com/go-jet/jet/issues/412
+func TestScanToScannerElementsSlice(t *testing.T) {
+	sadJohn := uuid.MustParse("b68dbff4-a87d-11e9-a7f2-98ded00c39c6")
+	okJohn1 := uuid.MustParse("b68dbff5-a87d-11e9-a7f2-98ded00c39c7")
+	okJohn2 := uuid.MustParse("b68dbff6-a87d-11e9-a7f2-98ded00c39c8")
+
+	t.Run("destination is slice of UUIDs", func(t *testing.T) {
+		stmt := Person.SELECT(Person.PersonID).ORDER_BY(Person.PersonID)
+
+		var dest []uuid.UUID
+		require.NoError(t, stmt.Query(db, &dest))
+		require.Equal(t, []uuid.UUID{sadJohn, okJohn1, okJohn2}, dest)
+
+		var destPtr []*uuid.UUID
+		require.NoError(t, stmt.Query(db, &destPtr))
+		require.Equal(t, []*uuid.UUID{&sadJohn, &okJohn1, &okJohn2}, destPtr)
+	})
+
+	t.Run("nested slice of UUIDs", func(t *testing.T) {
+		stmt := SELECT(
+			Person.PersonID,
+			PersonPhone.PhoneID,
+		).FROM(
+			Person.LEFT_JOIN(PersonPhone, PersonPhone.PersonID.EQ(Person.PersonID)),
+		).ORDER_BY(
+			Person.PersonID,
+			PersonPhone.PhoneID,
+		)
+
+		var dest []struct {
+			PersonID uuid.UUID   `sql:"primary_key" alias:"person.person_id"`
+			PhoneIDs []uuid.UUID `alias:"person_phone.phone_id"`
+		}
+		require.NoError(t, stmt.Query(db, &dest))
+
+		require.Len(t, dest, 3)
+		require.Equal(t, sadJohn, dest[0].PersonID)
+		require.Equal(t, []uuid.UUID{
+			uuid.MustParse("02b61cc4-d500-4847-bd36-111eccbc7a51"),
+		}, dest[0].PhoneIDs)
+		require.Equal(t, okJohn1, dest[1].PersonID)
+		require.Empty(t, dest[1].PhoneIDs)
+		require.Equal(t, okJohn2, dest[2].PersonID)
+		require.Equal(t, []uuid.UUID{
+			uuid.MustParse("02b61cc4-d500-4847-bd36-111eccbc7a52"),
+			uuid.MustParse("02b61cc4-d500-4847-bd36-111eccbc7a53"),
+		}, dest[2].PhoneIDs)
+	})
+
+	t.Run("slice of enums", func(t *testing.T) {
+		var dest []model.Mood
+		err := Person.SELECT(Person.Mood).ORDER_BY(Person.PersonID).Query(db, &dest)
+		require.NoError(t, err)
+		require.Equal(t, []model.Mood{model.Mood_Sad, model.Mood_Ok, model.Mood_Ok}, dest)
+	})
+
+	t.Run("slice of decimals", func(t *testing.T) {
+		var dest []decimal.Decimal
+		err := SELECT(Decimal("12.345").AS("price")).Query(db, &dest)
+		require.NoError(t, err)
+		require.Len(t, dest, 1)
+		require.Equal(t, "12.345", dest[0].String())
+	})
+}
+
 func TestEnumType(t *testing.T) {
 	query := Person.
 		SELECT(Person.AllColumns)
