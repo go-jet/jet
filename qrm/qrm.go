@@ -306,7 +306,7 @@ func mapRowToSlice(
 
 	sliceElemType := getSliceElemType(slicePtrValue)
 
-	if isSimpleModelType(sliceElemType) {
+	if isSimpleModelType(sliceElemType) || isScannerElemType(sliceElemType) {
 		updated, err = mapRowToBaseTypeSlice(scanContext, slicePtrValue, field)
 		return
 	}
@@ -357,7 +357,11 @@ func mapRowToBaseTypeSlice(scanContext *ScanContext, slicePtrValue reflect.Value
 
 	if rowElemPtr.IsValid() && !rowElemPtr.IsNil() {
 		updated = true
-		err = appendElemToSlice(slicePtrValue, rowElemPtr)
+		if isScannerElemType(getSliceElemType(slicePtrValue)) {
+			err = scanElemToSlice(slicePtrValue, rowElemPtr.Elem())
+		} else {
+			err = appendElemToSlice(slicePtrValue, rowElemPtr)
+		}
 		if err != nil {
 			return
 		}

@@ -21,9 +21,7 @@ func implementsScannerType(fieldType reflect.Type) bool {
 		return true
 	}
 
-	fieldTypePtr := reflect.New(fieldType).Type()
-
-	return fieldTypePtr.Implements(scannerInterfaceType)
+	return reflect.PointerTo(fieldType).Implements(scannerInterfaceType)
 }
 
 func getScanner(value reflect.Value) sql.Scanner {
@@ -32,6 +30,23 @@ func getScanner(value reflect.Value) sql.Scanner {
 	}
 
 	return value.Addr().Interface().(sql.Scanner)
+}
+
+// isScannerElemType returns true if elements of a slice have to be filled by the Scan method of elemType.
+// Structs with exported fields are always mapped field by field, even if they implement sql.Scanner.
+func isScannerElemType(elemType reflect.Type) bool {
+	switch elemType.Kind() {
+	case reflect.Ptr, reflect.Interface:
+		return false
+	case reflect.Struct:
+		for i := 0; i < elemType.NumField(); i++ {
+			if elemType.Field(i).IsExported() {
+				return false
+			}
+		}
+	}
+
+	return implementsScannerType(elemType)
 }
 
 func getSliceElemType(slicePtrValue reflect.Value) reflect.Type {
@@ -79,6 +94,25 @@ func appendElemToSlice(slicePtrValue reflect.Value, objPtrValue reflect.Value) e
 		if err != nil {
 			return fmt.Errorf("can't append %T to %T slice: %w", objPtrValue.Elem().Interface(), sliceValue.Interface(), err)
 		}
+	}
+
+	sliceValue.Set(reflect.Append(sliceValue, newSliceElemValue))
+
+	return nil
+}
+
+// scanElemToSlice appends a new element to the slice and fills it by calling the Scan method of the element.
+// value can't be pointer
+func scanElemToSlice(slicePtrValue reflect.Value, value reflect.Value) error {
+	sliceValue := slicePtrValue.Elem()
+
+	newSliceElemValue := reflect.New(sliceValue.Type().Elem()).Elem()
+	initializeValueIfNilPtr(newSliceElemValue)
+
+	if elemValue := reflect.Indirect(newSliceElemValue); elemValue.Type() == value.Type() {
+		elemValue.Set(value) // driver already returned the element type
+	} else if err := getScanner(newSliceElemValue).Scan(value.Interface()); err != nil {
+		return fmt.Errorf("can't append %T to %T slice: %w", value.Interface(), sliceValue.Interface(), err)
 	}
 
 	sliceValue.Set(reflect.Append(sliceValue, newSliceElemValue))
