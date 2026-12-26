@@ -81,6 +81,7 @@ func (s *setStatementImpl) LIMIT(limit int64) SetStatement {
 }
 
 func (s *setStatementImpl) OFFSET(offset int64) SetStatement {
+	s.setOperator.Limit.Mandatory = true
 	s.setOperator.Offset.Count = Int(offset)
 	return s
 }
