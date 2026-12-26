@@ -220,7 +220,8 @@ func (o *ClauseOrderBy) Serialize(statementType StatementType, out *SQLBuilder, 
 
 // ClauseLimit struct
 type ClauseLimit struct {
-	Count int64
+	Count     int64
+	Mandatory bool // SQLite requires LIMIT with OFFSET, even for an unbounded count (-1).
 }
 
 func (o *ClauseLimit) serialize(statementType StatementType, out *SQLBuilder, options ...SerializeOption) {
@@ -229,7 +230,7 @@ func (o *ClauseLimit) serialize(statementType StatementType, out *SQLBuilder, op
 
 // Serialize serializes clause into SQLBuilder
 func (l *ClauseLimit) Serialize(statementType StatementType, out *SQLBuilder, options ...SerializeOption) {
-	if l.Count >= 0 {
+	if l.Count >= 0 || l.Mandatory {
 		out.NewLine()
 		out.WriteString("LIMIT")
 		out.insertParametrizedArgument(l.Count)

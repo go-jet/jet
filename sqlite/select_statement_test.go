@@ -110,6 +110,12 @@ FROM db.table2
 LIMIT ?
 OFFSET ?;
 `, int64(10), int64(2))
+	assertStatementSql(t, SELECT(table2ColInt).FROM(table2).OFFSET(2), `
+SELECT table2.col_int AS "table2.col_int"
+FROM db.table2
+LIMIT ?
+OFFSET ?;
+`, int64(-1), int64(2))
 }
 
 func TestSelect_NOT_EXISTS(t *testing.T) {

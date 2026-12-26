@@ -29,3 +29,16 @@ SELECT table2.col_bool AS "table2.col_bool"
 FROM db.table2;
 `)
 }
+
+func TestSelectSetOffsetWithoutLimit(t *testing.T) {
+	assertStatementSql(t, SELECT(Int(1)).UNION_ALL(SELECT(Int(2))).OFFSET(1), `
+
+SELECT ?
+
+UNION ALL
+
+SELECT ?
+LIMIT ?
+OFFSET ?;
+`, int64(1), int64(2), int64(-1), int64(1))
+}

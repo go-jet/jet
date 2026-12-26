@@ -125,6 +125,7 @@ func (s *selectStatementImpl) LIMIT(limit int64) SelectStatement {
 }
 
 func (s *selectStatementImpl) OFFSET(offset int64) SelectStatement {
+	s.Limit.Mandatory = true
 	s.Offset.Count = Int(offset)
 	return s
 }
