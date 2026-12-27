@@ -56,27 +56,27 @@ func INTERVALd(duration time.Duration) IntervalExpression {
 
 	var quantityAndUnits []quantityAndUnit
 
-	if days > 0 {
+	if days != 0 {
 		quantityAndUnits = append(quantityAndUnits, quantityAndUnit(days))
 		quantityAndUnits = append(quantityAndUnits, DAY)
 	}
 
-	if hours > 0 {
+	if hours != 0 {
 		quantityAndUnits = append(quantityAndUnits, quantityAndUnit(hours))
 		quantityAndUnits = append(quantityAndUnits, HOUR)
 	}
 
-	if minutes > 0 {
+	if minutes != 0 {
 		quantityAndUnits = append(quantityAndUnits, quantityAndUnit(minutes))
 		quantityAndUnits = append(quantityAndUnits, MINUTE)
 	}
 
-	if seconds > 0 {
+	if seconds != 0 {
 		quantityAndUnits = append(quantityAndUnits, quantityAndUnit(seconds))
 		quantityAndUnits = append(quantityAndUnits, SECOND)
 	}
 
-	if microseconds > 0 {
+	if microseconds != 0 {
 		quantityAndUnits = append(quantityAndUnits, quantityAndUnit(microseconds))
 		quantityAndUnits = append(quantityAndUnits, MICROSECOND)
 	}

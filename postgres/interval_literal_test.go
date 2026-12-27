@@ -41,6 +41,12 @@ func TestINTERVALd(t *testing.T) {
 
 	assertSerialize(t, INTERVALd(24*time.Hour+2*time.Hour+3*time.Minute+4*time.Second+5*time.Microsecond),
 		"INTERVAL '1 DAY 2 HOUR 3 MINUTE 4 SECOND 5 MICROSECOND'")
+
+	assertSerialize(t, INTERVALd(-1*time.Microsecond), "INTERVAL '-1 MICROSECOND'")
+	assertSerialize(t, INTERVALd(-1*time.Hour), "INTERVAL '-1 HOUR'")
+	assertSerialize(t, INTERVALd(-90*time.Minute), "INTERVAL '-1 HOUR -30 MINUTE'")
+	assertSerialize(t, INTERVALd(-(24*time.Hour + 2*time.Hour + 3*time.Minute + 4*time.Second + 5*time.Microsecond)),
+		"INTERVAL '-1 DAY -2 HOUR -3 MINUTE -4 SECOND -5 MICROSECOND'")
 }
 
 func TestINTERVAL_InvalidParams(t *testing.T) {
