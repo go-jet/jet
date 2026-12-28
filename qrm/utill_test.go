@@ -79,3 +79,29 @@ func TestTryAssign(t *testing.T) {
 	require.NoError(t, tryAssign(reflect.ValueOf(str), testValue.FieldByName("Str")))
 	require.Equal(t, str, destination.Str)
 }
+
+func TestAssignIntegerOverflow(t *testing.T) {
+	tests := []struct {
+		source      any
+		destination any
+		err         string
+	}{
+		{int64(300), new(int8), "value 300 overflows int8"},
+		{[]byte("40000"), new(int16), "value 40000 overflows int16"},
+		{int64(1) << 32, new(int32), "value 4294967296 overflows int32"},
+		{uint64(1) << 63, new(int64), `converting driver.Value type uint64 ("9223372036854775808") to a int64: value out of range`},
+		{int64(256), new(uint8), "value 256 overflows uint8"},
+		{int64(-1), new(uint64), "cannot cast a negative value to an unsigned value, buffer overflow error"},
+	}
+
+	for _, test := range tests {
+		destination := reflect.ValueOf(test.destination).Elem()
+
+		require.EqualError(t, assign(reflect.ValueOf(test.source), destination), test.err)
+		require.True(t, destination.IsZero())
+	}
+
+	var limit int8
+	require.NoError(t, assign(reflect.ValueOf(int64(127)), reflect.ValueOf(&limit).Elem()))
+	require.Equal(t, int8(127), limit)
+}

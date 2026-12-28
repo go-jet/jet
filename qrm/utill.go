@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"math"
 	"reflect"
 	"strings"
 	"time"
@@ -248,6 +249,9 @@ func tryAssign(source, destination reflect.Value) error {
 		}
 
 		if integer.Valid {
+			if destination.OverflowInt(integer.Int64) {
+				return overflowError(integer.Int64, destination)
+			}
 			destination.SetInt(integer.Int64)
 		}
 
@@ -261,6 +265,9 @@ func tryAssign(source, destination reflect.Value) error {
 		}
 
 		if uInt.Valid {
+			if destination.OverflowUint(uInt.UInt64) {
+				return overflowError(uInt.UInt64, destination)
+			}
 			destination.SetUint(uInt.UInt64)
 		}
 
@@ -300,12 +307,32 @@ func tryAssign(source, destination reflect.Value) error {
 func tryConvert(source, destination reflect.Value) bool {
 	destinationType := destination.Type()
 
-	if source.Type().ConvertibleTo(destinationType) {
+	if source.Type().ConvertibleTo(destinationType) && !integerOverflows(source, destination) {
 		source = source.Convert(destinationType)
 		return assignIfAssignable(source, destination)
 	}
 
 	return false
+}
+
+// integerOverflows reports whether converting integer source to integer destination would change its value
+func integerOverflows(source, destination reflect.Value) bool {
+	switch {
+	case source.CanInt() && destination.CanInt():
+		return destination.OverflowInt(source.Int())
+	case source.CanInt() && destination.CanUint():
+		return source.Int() < 0 || destination.OverflowUint(uint64(source.Int()))
+	case source.CanUint() && destination.CanInt():
+		return source.Uint() > math.MaxInt64 || destination.OverflowInt(int64(source.Uint()))
+	case source.CanUint() && destination.CanUint():
+		return destination.OverflowUint(source.Uint())
+	}
+
+	return false
+}
+
+func overflowError(value any, destination reflect.Value) error {
+	return fmt.Errorf("value %d overflows %s", value, destination.Type())
 }
 
 func setZeroValue(value reflect.Value) {
