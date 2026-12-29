@@ -53,3 +53,4 @@ func assertProjectionSerialize(t *testing.T, projection jet.Projection, query st
 var assertPanicErr = testutils.AssertPanicErr
 var assertStatementSql = testutils.AssertStatementSql
 var assertStatementSqlErr = testutils.AssertStatementSqlErr
+var assertDebugStatementSql = testutils.AssertDebugStatementSql
